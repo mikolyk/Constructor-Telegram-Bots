@@ -4,3 +4,7 @@ sockets/
 media/
 static/
 .env
+.frontend_node_modules/
+.frontend_dist_build/
+.deploy-state/
+.docker-socket-disabled

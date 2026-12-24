@@ -1,5 +1,21 @@
-x-docker-proxy-env: &docker-proxy-env
+x-app-env: &app-env
   DOCKER_HOST: tcp://docker-socket-proxy:2375
+  PYTHONDONTWRITEBYTECODE: "1"
+
+# Source code is bind-mounted into the once-built backend images, so a normal
+# code update only needs `git pull` + restart, not an image rebuild.
+x-backend-code-volumes: &backend-code-volumes
+  - ${PWD}/backend/constructor_telegram_bots:/app/constructor_telegram_bots:ro
+  - ${PWD}/backend/instruction:/app/instruction:ro
+  - ${PWD}/backend/legal:/app/legal:ro
+  - ${PWD}/backend/platform_bot:/app/platform_bot:ro
+  - ${PWD}/backend/premium:/app/premium:ro
+  - ${PWD}/backend/telegram_bots:/app/telegram_bots:ro
+  - ${PWD}/backend/users:/app/users:ro
+  - ${PWD}/backend/webhooks:/app/webhooks:ro
+  - ${PWD}/backend/telegram-bots-hub-microservice:/app/telegram-bots-hub-microservice:ro
+  - ${PWD}/backend/manage.py:/app/manage.py:ro
+  - ${PWD}/backend/locale:/app/locale
 
 services:
   docker-socket-proxy:
@@ -18,19 +34,29 @@ services:
       - constructor-telegram-bots-net
 
   backend:
-    environment: *docker-proxy-env
+    environment: *app-env
+    volumes: *backend-code-volumes
     depends_on:
       docker-socket-proxy:
         condition: service_started
 
   django:
-    environment: *docker-proxy-env
+    environment: *app-env
+    volumes: *backend-code-volumes
 
   celery-worker:
-    environment: *docker-proxy-env
+    environment: *app-env
+    volumes: *backend-code-volumes
 
   celery-beat:
-    environment: *docker-proxy-env
+    environment: *app-env
+    volumes: *backend-code-volumes
+
+  # Frontend assets are built by deploy/build-frontend.sh and placed into the
+  # shared frontend_dist volume; the original frontend service is a no-op so it
+  # never overwrites a fresh build with the old image contents.
+  frontend:
+    command: ["true"]
 
   # The platform bot (Telegram Stars payments / service messages) is optional.
   # It only starts when the "platform-bot" profile is enabled and

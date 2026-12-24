@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Safe update script for the Constructor Telegram Bots deployment.
-# Run from the repository root: ./deploy/update.sh
+# Code-only update for Constructor Telegram Bots.
+# Images are built once (or only when dependencies/Dockerfiles change);
+# normal updates are: git pull -> build frontend assets -> restart app processes.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -15,11 +16,34 @@ git pull --ff-only
 git submodule sync --recursive
 git submodule update --init --recursive
 
-mkdir -p logs sockets static media
+mkdir -p logs sockets static media .deploy-state
 touch .docker-socket-disabled
 
-echo "==> Building and updating containers (project: constructor-telegram-bots)..."
-docker compose --profile nginx up -d --build --remove-orphans
+BACKEND_DEPS_HASH="$(sha256sum backend/pyproject.toml backend/uv.lock backend/Dockerfile | sha256sum | awk '{print $1}')"
+NEED_BACKEND_BUILD=0
+if ! docker image inspect constructor-telegram-bots-django:latest >/dev/null 2>&1; then
+  NEED_BACKEND_BUILD=1
+elif [[ -f .deploy-state/backend_deps.hash && "$(cat .deploy-state/backend_deps.hash)" != "$BACKEND_DEPS_HASH" ]]; then
+  NEED_BACKEND_BUILD=1
+fi
+
+if [[ "$NEED_BACKEND_BUILD" == "1" ]]; then
+  echo "==> Dependencies or Dockerfile changed: rebuilding backend images..."
+  docker compose --profile nginx build backend django celery-worker celery-beat
+fi
+echo "$BACKEND_DEPS_HASH" > .deploy-state/backend_deps.hash
+
+echo "==> Building frontend assets (existing node image, no Docker image rebuild)..."
+bash deploy/build-frontend.sh
+
+echo "==> Updating containers with the existing images..."
+docker compose --profile nginx up -d --remove-orphans
+
+echo "==> Running migrations / collectstatic with the current code..."
+docker compose --profile nginx run --rm --no-deps backend
+
+echo "==> Restarting application processes..."
+docker compose --profile nginx restart django celery-worker celery-beat
 
 echo "==> Waiting for the application to become ready..."
 ready=0
