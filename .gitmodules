@@ -5,7 +5,8 @@
 
 [submodule "frontend"]
 	path = frontend
-	url = https://github.com/EXG1O/Constructor-Telegram-Bots-Frontend.git
+	url = https://github.com/mikolyk/Constructor-Telegram-Bots-Frontend.git
+	branch = vfx-deploy
 
 [submodule "platform-bot"]
 	path = platform-bot
