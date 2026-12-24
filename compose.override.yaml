@@ -32,7 +32,17 @@ services:
   celery-beat:
     environment: *docker-proxy-env
 
+  # The platform bot (Telegram Stars payments / service messages) is optional.
+  # It only starts when the "platform-bot" profile is enabled and
+  # PLATFORM_BOT_TELEGRAM_TOKEN is configured.
+  platform-bot:
+    profiles:
+      - platform-bot
+
   nginx:
+    depends_on: !override
+      django:
+        condition: service_started
     networks:
       constructor-telegram-bots-net: {}
       vfxalert:

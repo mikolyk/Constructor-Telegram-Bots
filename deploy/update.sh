@@ -40,7 +40,7 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
-for service in django celery-worker celery-beat platform-bot; do
+for service in django celery-worker celery-beat; do
   if ! docker compose --profile nginx ps --status running --services | grep -qx "$service"; then
     echo "ERROR: service '$service' is not running." >&2
     docker compose --profile nginx ps

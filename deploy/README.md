@@ -26,6 +26,12 @@
    git submodule update --init --recursive
    ```
 2. Создать `.env` из `deploy/env.example`, заполнить секреты и токены.
+   Для базового запуска нужны только `TELEGRAM_LOGIN_CLIENT_ID` и
+   `TELEGRAM_LOGIN_CLIENT_SECRET` (BotFather → любой существующий бот →
+   Login Widget; новый бот создавать не обязательно). `platform-bot`
+   (оплата Telegram Stars / сервисные сообщения) по умолчанию выключен;
+   чтобы включить его позже, задайте `PLATFORM_BOT_TELEGRAM_TOKEN` и
+   запускайте compose с `--profile nginx --profile platform-bot`.
 3. Создать каталоги: `mkdir -p logs sockets static media`.
 4. Выпустить сертификат: `./deploy/issue-cert.sh`.
 5. Добавить server block из `deploy/nginx-tg-bots.conf` в
