@@ -1,0 +1,45 @@
+x-docker-proxy-env: &docker-proxy-env
+  DOCKER_HOST: tcp://docker-socket-proxy:2375
+
+services:
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    privileged: true
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      BUILD: 1
+      POST: 1
+      LOG_LEVEL: warning
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - constructor-telegram-bots-net
+
+  backend:
+    environment: *docker-proxy-env
+    depends_on:
+      docker-socket-proxy:
+        condition: service_started
+
+  django:
+    environment: *docker-proxy-env
+
+  celery-worker:
+    environment: *docker-proxy-env
+
+  celery-beat:
+    environment: *docker-proxy-env
+
+  nginx:
+    networks:
+      constructor-telegram-bots-net: {}
+      vfxalert:
+        aliases:
+          - tg-bots-web
+
+networks:
+  vfxalert:
+    external: true
+    name: vfxalert
